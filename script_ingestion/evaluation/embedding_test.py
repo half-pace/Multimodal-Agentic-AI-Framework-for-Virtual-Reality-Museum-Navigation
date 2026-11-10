@@ -1,5 +1,6 @@
 """Imports"""
 from FlagEmbedding import FlagModel
+from sklearn.metrics.pairwise import cosine_similarity
 
 """Functions"""
 
@@ -13,5 +14,8 @@ sentences = [
 
 embeddings = model.encode(sentences)
 
-print(type(embeddings))
-print(embeddings.shape)
+similarities = cosine_similarity(embeddings)
+
+# print(type(embeddings))
+# print(embeddings.shape)
+print(similarities)

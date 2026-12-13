@@ -133,8 +133,8 @@ def process_okf_file(path: Path) -> list[Chunk]:
     source = metadata["sources"][0]["resource"]
     modality = Path(metadata["sources"][0]["resource"]).suffix.lstrip(".")
     document_id = metadata["document_id"]
-    chunk_size = 100
-    chunk_overlap = 20
+    chunk_size = 300
+    chunk_overlap = 60
     chunks = split_with_langchain(
         body,
         chunk_size,

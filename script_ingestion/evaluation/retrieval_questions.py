@@ -32,7 +32,7 @@ retrieval_questions = [
         "expected_concept": "Beaming"
     },
     {
-        "question": "How is cotton turned into yarn?",
+        "question": "How are dried threads spun using the traditional chwrkhi and zenther?",
         "expected_concept": "Spinning"
     },
     {

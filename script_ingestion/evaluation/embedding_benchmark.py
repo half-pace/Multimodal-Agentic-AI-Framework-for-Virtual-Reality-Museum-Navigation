@@ -4,8 +4,14 @@
 from pathlib import Path
 
 import numpy as np
-#from FlagEmbedding import FlagModel
-from FlagEmbedding import BGEM3FlagModel
+# #from FlagEmbedding import FlagModel
+# from FlagEmbedding import BGEM3FlagModel
+from script_ingestion.embeddings.factory import get_embedding_model
+from script_ingestion.embeddings.config import (
+    DEFAULT_EMBEDDING_MODEL,
+    SUPPORTED_EMBEDDING_MODELS,
+)
+
 from sklearn.metrics.pairwise import cosine_similarity
 
 from script_ingestion.knowledge.chunking import process_okf_directory
@@ -19,7 +25,15 @@ OKF_DIRECTORY = Path("knowledge_base/04_okf/processes")
 #MODEL_NAME = "BAAI/bge-base-en-v1.5" (testing of this model done)
 #MODEL_NAME = "BAAI/bge-small-en-v1.5" (testing of this model done)
 #MODEL_NAME = "BAAI/bge-large-en-v1.5" #(testing of this model done)
-MODEL_NAME = "BAAI/bge-m3"
+#MODEL_NAME = "BAAI/bge-m3"
+
+# Select the embedding model from config.py
+MODEL_KEY = DEFAULT_EMBEDDING_MODEL
+
+if MODEL_KEY not in SUPPORTED_EMBEDDING_MODELS:
+    raise ValueError(f"Unsupported embedding model: {MODEL_KEY}")
+
+MODEL_NAME = SUPPORTED_EMBEDDING_MODELS[MODEL_KEY]["model_name"]
 
 SHOW_CHUNKS = False
 SHOW_TOP_RESULTS = True
@@ -70,7 +84,7 @@ if SHOW_CHUNKS:
 
 """5. Load Embedding Model"""
 
-print(f"\nLoading model: {MODEL_NAME}")
+#print(f"\nLoading model: {MODEL_NAME}")
 
 # model = FlagModel(
 #     MODEL_NAME,
@@ -79,35 +93,50 @@ print(f"\nLoading model: {MODEL_NAME}")
 #     )
 # )
 
-model = BGEM3FlagModel(
-    MODEL_NAME,
-    use_fp16=False
-)
+# model = BGEM3FlagModel(
+#     MODEL_NAME,
+#     use_fp16=False
+# )
+
+print(f"\nLoading model: {MODEL_NAME}")
+
+model = get_embedding_model(MODEL_KEY)
+
+model.load_model()
 
 
 """6. Generate Embeddings"""
 
+# chunk_texts = [chunk.text for chunk in all_chunks]
+# questions = [item["question"] for item in retrieval_questions]
+
+# #chunk_embeddings = model.encode_corpus(chunk_texts)
+# #question_embeddings = model.encode_queries(questions)
+
+# chunk_embeddings = model.encode(
+#     chunk_texts,
+#     batch_size=12,
+#     max_length=8192
+# )["dense_vecs"]
+
+# question_embeddings = model.encode(
+#     questions,
+#     batch_size=12,
+#     max_length=8192    
+# )["dense_vecs"]
+
+# print(f"Chunk embeddings shape: {chunk_embeddings.shape}")
+# print(f"Question embeddings shape: {question_embeddings.shape}")
+
 chunk_texts = [chunk.text for chunk in all_chunks]
 questions = [item["question"] for item in retrieval_questions]
 
-#chunk_embeddings = model.encode_corpus(chunk_texts)
-#question_embeddings = model.encode_queries(questions)
+chunk_embeddings = model.embed_documents(chunk_texts)
 
-chunk_embeddings = model.encode(
-    chunk_texts,
-    batch_size=12,
-    max_length=8192
-)["dense_vecs"]
-
-question_embeddings = model.encode(
-    questions,
-    batch_size=12,
-    max_length=8192    
-)["dense_vecs"]
+question_embeddings = model.embed_queries(questions)
 
 print(f"Chunk embeddings shape: {chunk_embeddings.shape}")
 print(f"Question embeddings shape: {question_embeddings.shape}")
-
 
 """7. Perform Retrieval"""
 

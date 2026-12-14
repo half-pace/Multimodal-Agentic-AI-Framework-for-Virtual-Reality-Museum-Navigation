@@ -1,7 +1,6 @@
-
-from embeddings.base import BaseEmbeddingModel
-from embeddings.bge_small import BGESmallEmbedding
-from embeddings.bge_m3 import BGEM3Embedding
+from script_ingestion.embeddings.base import BaseEmbeddingModel
+from script_ingestion.embeddings.bge_small import BGESmallEmbedding
+from script_ingestion.embeddings.bge_m3 import BGEM3Embedding
 
 
 def get_embedding_model(model_name: str) -> BaseEmbeddingModel:

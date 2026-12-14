@@ -2,7 +2,7 @@
 import numpy as np
 from FlagEmbedding import FlagModel
 
-from embeddings.base import BaseEmbeddingModel
+from script_ingestion.embeddings.base import BaseEmbeddingModel
 
 
 class BGESmallEmbedding(BaseEmbeddingModel):

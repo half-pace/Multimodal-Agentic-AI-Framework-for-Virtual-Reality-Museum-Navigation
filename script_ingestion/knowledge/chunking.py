@@ -3,6 +3,7 @@ from langchain_text_splitters import RecursiveCharacterTextSplitter
 from dataclasses import dataclass
 from pathlib import Path
 import yaml
+import re
 
 """functions"""
 @dataclass
@@ -45,6 +46,15 @@ class Chunk:
 #         final_chunks.append(chunk_obj)
 #     return final_chunks
 
+def create_concept_slug(concept: str) -> str:
+    """
+    Convert a concept name into a consistent ID-friendly string.
+    Example: 'Traditional Spinning' -> 'traditional-spinning' 
+    """
+    slug = re.sub(r"[^\w\d]+", "-", concept)
+    return slug.lower().strip("-")
+    
+
 def split_with_langchain(text: str, chunk_size: int, chunk_overlap: int, source: str, document_id: str, concept: str, modality: str):
     """Creates chunks using langchain"""
     splitter = RecursiveCharacterTextSplitter(
@@ -52,9 +62,13 @@ def split_with_langchain(text: str, chunk_size: int, chunk_overlap: int, source:
         chunk_overlap=chunk_overlap
     )
     
+    chunks = splitter.split_text(text)
+    
+    concept_slug = create_concept_slug(concept)
+    
     res_chunks = []
     
-    chunks = splitter.split_text(text)
+    #chunks = splitter.split_text(text)
     for i, chunk in enumerate(chunks):
         chunk_obj = Chunk(
             text=chunk,
@@ -63,7 +77,7 @@ def split_with_langchain(text: str, chunk_size: int, chunk_overlap: int, source:
             document_id=document_id,
             concept=concept,
             modality=modality,
-            chunk_id=f"{document_id}_{i}",
+            chunk_id=f"{document_id}_{concept_slug}_{i}",
         )
         res_chunks.append(chunk_obj)
     return res_chunks
@@ -73,7 +87,7 @@ def read_okf_file(path: Path) -> str:
     content = path.read_text(encoding="utf-8")
     return content
 
-def parse_okf_frontmatter(content: str) -> dict[str]:
+def parse_okf_frontmatter(content: str) -> dict:
     """Parses OKF frontmatter"""
     lines = content.splitlines()
     found_opening = False

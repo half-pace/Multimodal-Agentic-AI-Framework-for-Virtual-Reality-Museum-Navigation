@@ -4,7 +4,8 @@
 from pathlib import Path
 
 import numpy as np
-from FlagEmbedding import FlagModel
+#from FlagEmbedding import FlagModel
+from FlagEmbedding import BGEM3FlagModel
 from sklearn.metrics.pairwise import cosine_similarity
 
 from script_ingestion.knowledge.chunking import process_okf_directory
@@ -15,7 +16,10 @@ from script_ingestion.evaluation.retrieval_questions import retrieval_questions
 
 OKF_DIRECTORY = Path("knowledge_base/04_okf/processes")
 
-MODEL_NAME = "BAAI/bge-base-en-v1.5"
+#MODEL_NAME = "BAAI/bge-base-en-v1.5" (testing of this model done)
+#MODEL_NAME = "BAAI/bge-small-en-v1.5" (testing of this model done)
+#MODEL_NAME = "BAAI/bge-large-en-v1.5" #(testing of this model done)
+MODEL_NAME = "BAAI/bge-m3"
 
 SHOW_CHUNKS = False
 SHOW_TOP_RESULTS = True
@@ -26,6 +30,22 @@ TOP_K = 5
 """3. Load Knowledge Chunks"""
 
 all_chunks = process_okf_directory(OKF_DIRECTORY)
+
+#Verify Chunk ID uniqueness
+chunk_ids = [chunk.chunk_id for chunk in all_chunks]
+
+unique_chunk_ids = set(chunk_ids)
+
+print("\n========== CHUNK ID VALIDATION ==========")
+print(f"Total chunks: {len(chunk_ids)}")
+print(f"Unique IDs: {len(unique_chunk_ids)}")
+print(f"Duplicate IDs: {len(chunk_ids) - len(unique_chunk_ids)}")
+
+if len(chunk_ids) != len(unique_chunk_ids):
+    raise ValueError("Duplicate chunk IDs detected!")
+
+print("All chunk IDs are unique.")
+print("=========================================")
 
 if not all_chunks:
     raise ValueError("No chunks were generated. Check the OKF directory.")
@@ -52,11 +72,16 @@ if SHOW_CHUNKS:
 
 print(f"\nLoading model: {MODEL_NAME}")
 
-model = FlagModel(
+# model = FlagModel(
+#     MODEL_NAME,
+#     query_instruction_for_retrieval=(
+#         "Represent this sentence for searching relevant passages:"
+#     )
+# )
+
+model = BGEM3FlagModel(
     MODEL_NAME,
-    query_instruction_for_retrieval=(
-        "Represent this sentence for searching relevant passages:"
-    )
+    use_fp16=False
 )
 
 
@@ -65,8 +90,20 @@ model = FlagModel(
 chunk_texts = [chunk.text for chunk in all_chunks]
 questions = [item["question"] for item in retrieval_questions]
 
-chunk_embeddings = model.encode_corpus(chunk_texts)
-question_embeddings = model.encode_queries(questions)
+#chunk_embeddings = model.encode_corpus(chunk_texts)
+#question_embeddings = model.encode_queries(questions)
+
+chunk_embeddings = model.encode(
+    chunk_texts,
+    batch_size=12,
+    max_length=8192
+)["dense_vecs"]
+
+question_embeddings = model.encode(
+    questions,
+    batch_size=12,
+    max_length=8192    
+)["dense_vecs"]
 
 print(f"Chunk embeddings shape: {chunk_embeddings.shape}")
 print(f"Question embeddings shape: {question_embeddings.shape}")
